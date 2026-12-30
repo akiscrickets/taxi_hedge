@@ -17,3 +17,19 @@ Create table taxi(
     fare DECIMAL(12,2) Not Null check (fare >= 0)
 );
 
+-- Loading in data from CSV
+
+LOAD DATA LOCAL INFILE 'data/Chicago_rain.csv'
+INTO TABLE rain
+fields terminated by ","  
+enclosed by '"'
+ignore 1 lines;
+
+LOAD Data Local infile 'data/taxi_daily.csv'
+Into TABLE taxi
+fields terminated by ","
+enclosed by '"'
+ignore 1 lines
+(@rawdate, trips, cabs, fare, @ignore)
+SET `date` = LEFT(@rawdate, 10);
+
