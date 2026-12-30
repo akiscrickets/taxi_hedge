@@ -1,0 +1,16 @@
+# VS Code settings
+.vscode/
+*.code-workspace
+
+# Environment variables and credentials
+.env
+.env.*
+*.pem
+*.key
+credentials*
+secrets*
+.my.cnf
+.mylogin.cnf
+
+# macOS files
+.DS_Store
