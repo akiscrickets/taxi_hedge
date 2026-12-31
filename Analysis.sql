@@ -51,3 +51,33 @@ select sum(trips) as total_trips, round(sum(fare),2) as total_fare, avg(trips) a
 From taxi
 Where date between "2024-01-01" and "2024-12-31";
 
+
+-- Finding rain averages in 2024 
+select avg(precipitation) as avg_precipitation
+from rain
+Where date between "2024-01-01" and "2024-12-31";
+
+-- Joining tables and creating a case for rain to find average fare on rainy dayes
+Select Case
+When precipitation = 0.00 Then 'Sunny day'
+Else 'Rainy day'
+End as rain_categorization, round(avg(t.fare),2) as avg_revenue
+from rain r join taxi t
+on r.date = t.date
+Where r.date between "2024-01-01" and "2024-12-31"
+GROUP BY rain_categorization;
+
+-- Figuring how rain impacts all categories 
+Select Case
+When precipitation = 0.00 Then 'Dry day'
+When precipitation between 0.01 and 0.10 then 'Light rain'
+When precipitation between 0.11 and 0.50 then 'Moderate rain'
+When precipitation between 0.51 and 1.00 then 'Heavy rain'
+Else 'Extreme Rain'
+End as rain_categorization, count(r.date) as number_of_days, sum(t.fare) as total_fare, round(avg(t.fare),2) as avg_daily_revenue, round(STDDEV_SAMP(t.fare),2) as sd_daily_revenue, max(t.fare) as max_fare, min(t.fare) as min_fare, round(avg(t.trips),0) as avg_daily_taxi_rides, round(avg(t.cabs),0) as avg_daily_taxi_cabs, round(sum(t.fare)/sum(t.cabs),2) as avg_fare_per_cab, round(sum(t.fare)/sum(t.trips),2) as avg_fare_per_trip
+from rain r join taxi t
+on r.date = t.date
+Where r.date between "2024-01-01" and "2024-12-31"
+GROUP BY rain_categorization;
+
+
