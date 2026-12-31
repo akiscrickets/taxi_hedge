@@ -47,7 +47,11 @@ Order by fare DESC
 Limit 5;
 
 -- Finding taxi averages in 2024
-select sum(trips) as total_trips, round(sum(fare),2) as total_fare, avg(trips) as avg_daily_taxi_rides, round(avg(fare),2) as avg_daily_total_fare, Round(sum(fare)/sum(trips), 2) as avg_ride_fare
+select sum(trips) as total_trips, 
+round(sum(fare),2) as total_fare, 
+avg(trips) as avg_daily_taxi_rides, 
+round(avg(fare),2) as avg_daily_total_fare, 
+Round(sum(fare)/sum(trips), 2) as avg_ride_fare
 From taxi
 Where date between "2024-01-01" and "2024-12-31";
 
@@ -74,7 +78,16 @@ When precipitation between 0.01 and 0.10 then 'Light rain'
 When precipitation between 0.11 and 0.50 then 'Moderate rain'
 When precipitation between 0.51 and 1.00 then 'Heavy rain'
 Else 'Extreme Rain'
-End as rain_categorization, count(r.date) as number_of_days, sum(t.fare) as total_fare, round(avg(t.fare),2) as avg_daily_revenue, round(STDDEV_SAMP(t.fare),2) as sd_daily_revenue, max(t.fare) as max_fare, min(t.fare) as min_fare, round(avg(t.trips),0) as avg_daily_taxi_rides, round(avg(t.cabs),0) as avg_daily_taxi_cabs, round(sum(t.fare)/sum(t.cabs),2) as avg_fare_per_cab, round(sum(t.fare)/sum(t.trips),2) as avg_fare_per_trip
+End as rain_categorization, count(r.date) as number_of_days, 
+sum(t.fare) as total_fare, 
+round(avg(t.fare),2) as avg_daily_revenue, 
+round(STDDEV_SAMP(t.fare),2) as sd_daily_revenue, 
+max(t.fare) as max_fare, 
+min(t.fare) as min_fare, 
+round(avg(t.trips),0) as avg_daily_taxi_rides, 
+round(avg(t.cabs),0) as avg_daily_taxi_cabs, 
+round(sum(t.fare)/sum(t.cabs),2) as avg_fare_per_cab, 
+round(sum(t.fare)/sum(t.trips),2) as avg_fare_per_trip
 from rain r join taxi t
 on r.date = t.date
 Where r.date between "2024-01-01" and "2024-12-31"
@@ -82,7 +95,17 @@ GROUP BY rain_categorization;
 
 
 -- Figuring how month impacts totals 
-select monthname(r.date) as month, count(r.date) as number_of_days, sum(t.fare) as total_fare, round(avg(t.fare),2) as avg_daily_revenue, round(STDDEV_SAMP(t.fare),2) as sd_daily_revenue, max(t.fare) as max_fare, min(t.fare) as min_fare, round(avg(t.trips),0) as avg_daily_taxi_rides, round(avg(t.cabs),0) as avg_daily_taxi_cabs, round(sum(t.fare)/sum(t.cabs),2) as avg_fare_per_cab, round(sum(t.fare)/sum(t.trips),2) as avg_fare_per_trip
+select monthname(r.date) as month, 
+count(r.date) as number_of_days, 
+sum(t.fare) as total_fare, 
+round(avg(t.fare),2) as avg_daily_revenue, 
+round(STDDEV_SAMP(t.fare),2) as sd_daily_revenue, 
+max(t.fare) as max_fare, 
+min(t.fare) as min_fare, 
+round(avg(t.trips),0) as avg_daily_taxi_rides, 
+round(avg(t.cabs),0) as avg_daily_taxi_cabs, 
+round(sum(t.fare)/sum(t.cabs),2) as avg_fare_per_cab, 
+round(sum(t.fare)/sum(t.trips),2) as avg_fare_per_trip
 from rain r join taxi t
 on r.date = t.date
 Where r.date between "2024-01-01" and "2024-12-31"
@@ -93,7 +116,17 @@ GROUP BY month;
 Select Case
 When precipitation = 0.00 Then 'Dry day'
 When precipitation > 0.00 Then 'Rainy day' 
-End as rain_categorization, monthname(r.date) as month, count(r.date) as number_of_days, sum(t.fare) as total_fare, round(avg(t.fare),2) as avg_daily_revenue, ROUND(STDDEV_SAMP(t.fare / t.cabs), 2) AS sd_revenue_per_cab, max(t.fare) as max_fare, min(t.fare) as min_fare, round(avg(t.trips),0) as avg_daily_taxi_rides, round(avg(t.cabs),0) as avg_daily_taxi_cabs, round(sum(t.fare)/sum(t.cabs),2) as avg_fare_per_cab, round(sum(t.fare)/sum(t.trips),2) as avg_fare_per_trip
+End as rain_categorization, monthname(r.date) as month, 
+count(r.date) as number_of_days, 
+sum(t.fare) as total_fare, 
+round(avg(t.fare),2) as avg_daily_revenue, 
+ROUND(STDDEV_SAMP(t.fare / t.cabs), 2) AS sd_revenue_per_cab, 
+max(t.fare) as max_fare, 
+min(t.fare) as min_fare, 
+round(avg(t.trips),0) as avg_daily_taxi_rides, 
+round(avg(t.cabs),0) as avg_daily_taxi_cabs, 
+round(sum(t.fare)/sum(t.cabs),2) as avg_fare_per_cab, 
+round(sum(t.fare)/sum(t.trips),2) as avg_fare_per_trip
 from rain r join taxi t
 on r.date = t.date
 Where r.date between "2024-01-01" and "2025-12-31"
@@ -104,10 +137,69 @@ GROUP BY month, rain_categorization;
 Select Case
 When precipitation = 0.00 Then 'Dry day'
 When precipitation > 0.00 Then 'Rainy day' 
-End as rain_categorization, dayname(r.date) as day, count(r.date) as number_of_days, sum(t.fare) as total_fare, round(avg(t.fare),2) as avg_daily_revenue, round(STDDEV_SAMP(t.fare / t.cabs),2) as sd_avg_cab_revenue, max(t.fare) as max_fare, min(t.fare) as min_fare, round(avg(t.trips),0) as avg_daily_taxi_rides, round(avg(t.cabs),0) as avg_daily_taxi_cabs, round(sum(t.fare)/sum(t.cabs),2) as revenue_per_cab_day, round(sum(t.fare)/sum(t.trips),2) as avg_fare_per_trip
+End as rain_categorization, dayname(r.date) as day, 
+count(r.date) as number_of_days, 
+sum(t.fare) as total_fare, 
+round(avg(t.fare),2) as avg_daily_revenue, 
+round(STDDEV_SAMP(t.fare / t.cabs),2) as sd_avg_cab_revenue, 
+max(t.fare) as max_fare, 
+min(t.fare) as min_fare, 
+round(avg(t.trips),0) as avg_daily_taxi_rides, 
+round(avg(t.cabs),0) as avg_daily_taxi_cabs, 
+round(sum(t.fare)/sum(t.cabs),2) as revenue_per_cab_day, 
+round(sum(t.fare)/sum(t.trips),2) as avg_fare_per_trip
 from rain r join taxi t
 on r.date = t.date
 Where r.date between "2024-01-01" and "2025-12-31"
 GROUP BY day, rain_categorization;
 -- Looks like on wet Fridays there is the biggest drop in revenue
 
+-- Comparing wet and dry revenue per active cab by weekday
+With weekday_analysis as (
+Select dayname(r.date) as day,
+sum(Case When r.precipitation = 0.00 Then t.fare End) /
+sum(Case When r.precipitation = 0.00 Then t.cabs End) as dry_revenue,
+sum(Case When r.precipitation > 0.00 Then t.fare End) /
+sum(Case When r.precipitation > 0.00 Then t.cabs End) as wet_revenue,
+STDDEV_SAMP(Case When r.precipitation = 0.00 Then t.fare/t.cabs End) as dry_sd,
+STDDEV_SAMP(Case When r.precipitation > 0.00 Then t.fare/t.cabs End) as wet_sd
+from rain r join taxi t
+on r.date = t.date
+Where r.date between "2024-01-01" and "2025-12-31"
+GROUP BY day
+)
+Select day,
+round(dry_revenue,2) as dry_revenue_per_cab,
+round(wet_revenue,2) as wet_revenue_per_cab,
+round((wet_revenue-dry_revenue)/dry_revenue*100,2) as pct_change,
+round(dry_sd,2) as dry_sd,
+round(wet_sd,2) as wet_sd
+from weekday_analysis
+ORDER BY FIELD(day,'Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday');
+
+
+-- Investigating precipitation on the worst 10% of revenue days by weekday
+With revenue_ranking as (
+Select r.date,
+dayname(r.date) as day,
+r.precipitation,
+t.fare/t.cabs as revenue_per_cab,
+NTILE(10) OVER (PARTITION BY dayname(r.date) ORDER BY t.fare/t.cabs) as revenue_decile
+from rain r join taxi t
+on r.date = t.date
+Where r.date between "2024-01-01" and "2025-12-31"
+and t.cabs > 0)
+
+Select day,
+count(*) as total_days,
+sum(Case When revenue_decile = 1 Then 1 Else 0 End) as worst_days,
+round(avg(Case When precipitation > 0 Then 1 Else 0 End)*100,2) as overall_wet_pct,
+round(avg(Case When revenue_decile = 1 Then
+Case When precipitation > 0 Then 1 Else 0 End End)*100,2) as worst_days_wet_pct,
+round(avg(Case When revenue_decile = 1 Then revenue_per_cab End),2) as worst_days_avg_revenue
+from revenue_ranking
+GROUP BY day
+ORDER BY FIELD(day,'Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday');
+
+-- Precipitation occurred on 36.54% of Fridays but 54.55% of the lowest revenue Fridays
+-- Friday stands out consistently through different queries of seeing bigges drop in revenue with rain
