@@ -1,6 +1,6 @@
 # Can rain contracts hedge Chicago taxi revenue?
 
-Chicago taxis collected **4.44% less fare revenue per active cab on wet Fridays** than on dry Fridays in 2024 and 2025. Could a contract that pays when it rains offset that gap?
+Chicago taxis collected **4.44% less fare revenue per active cab on wet Fridays** than on dry Fridays in 2024 and 2025. I was curious if a prediction market contract could help hedge that gap.
 
 In a 2026 backtest, buying 10 Kalshi YES contracts every eligible Friday reduced revenue variance by **3.10%**. The trade cost **$35.40 net** across 19 Fridays and raised the lowest day's revenue by just **$0.10**. The small reduction in volatility offered little protection on the worst day.
 
@@ -15,7 +15,6 @@ I joined daily Chicago taxi fares and active cab counts with precipitation recor
 
 I ranked each weekday separately with `NTILE(10)` to see whether precipitation was more common on low-revenue days. In 2024 and 2025, **6 of the 11 lowest-revenue Fridays** were wet, compared with 38 of 104 Fridays overall.
 
-The table divides total fares by total active cab-days in each group. A wet day means the station recorded measurable precipitation, which can include snow. These comparisons show an association and do not isolate the effect of weather.
 
 ## Backtest results
 
@@ -55,19 +54,4 @@ Ten contracts produced the largest variance reduction among the sizes tested on 
 
 The analysis ends November 30, 2026. The taxi CSV includes a partial December 1 record with no matching weather observation. The foreign key excludes that row during import.
 
-## Reproduce the analysis
-
-Use MySQL 8.0.21 or later with a fresh `taxi_hedge` database, permission to create tables and databases, and server-side `local_infile` enabled on a trusted local server. Run this from the repository root in macOS or Linux, replacing `YOUR_USER` with your MySQL username.
-
-```bash
-sed 's/^--\([^[:space:]]\)/-- \1/' Analysis.sql | \
-  mysql --local-infile=0 --load-data-local-dir="$PWD/data" -u YOUR_USER -p
-```
-
-The command adds the space MySQL requires after two comment markers while leaving the source file unchanged. The client restricts local imports to the project's data directory. After the initial import, rerun the analysis queries separately to avoid recreating the tables.
-
-The final two result sets should each contain 10 contract sizes. Check that both zero-contract rows show 19 Fridays, $200.29 mean revenue and $18.68 standard deviation.
-
-## Next test
-
-Fix the purchase rule and contract size before collecting more Fridays. On the new dates, compare the hedge against the same unhedged Fridays after trading costs and measure how much it improves revenue on the lowest-earning days.
+ the new dates, compare the hedge against the same unhedged Fridays after trading costs and measure how much it improves revenue on the lowest-earning days.
