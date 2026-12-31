@@ -20,13 +20,14 @@ I ranked each weekday separately with `NTILE(10)` to see whether precipitation w
 
 Only 19 of the 48 Fridays in the 2026 comparison had a matching market and a pre-Friday price. All three rows below use the same 19 dates, July 24 through November 27. Dollar figures represent one hypothetical cab.
 
+June, July and August had the highest average monthly precipitation in 2024 and 2025. Only July and August had eligible summer Fridays in the market data. The seasonal strategy left the other 13 Fridays unhedged and slightly increased variance.
+
 | Strategy | Fridays hedged | Mean revenue | Standard deviation | Lowest revenue | Total hedge P&L | Variance reduction |
 |---|---:|---:|---:|---:|---:|---:|
 | No hedge | 0 | $200.29 | $18.68 | $155.23 | $0.00 | 0.00% |
 | 10 YES contracts every eligible Friday | 19 | $198.42 | $18.39 | $155.33 | -$35.40 | 3.10% |
-| 10 YES contracts on summer Fridays | 6 | $199.32 | $18.82 | $155.23 | -$18.30 | -1.51% |
+| 10 YES contracts on June, July Fridays | 6 | $199.32 | $18.82 | $155.23 | -$18.30 | -1.51% |
 
-June, July and August had the highest average monthly precipitation in 2024 and 2025. Only July and August had eligible summer Fridays in the market data. The seasonal strategy left the other 13 Fridays unhedged and slightly increased variance.
 
 ## How the hedge works
 
