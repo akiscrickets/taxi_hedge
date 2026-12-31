@@ -1,8 +1,8 @@
--- Creating database
+-- Create the project database
 CREATE DATABASE IF NOT EXISTS taxi_hedge;
 USE taxi_hedge;
 
--- Creating tables to load data into 
+-- Define the weather, taxi and market tables
 
 CREATE table rain (
    station char(11),
@@ -27,7 +27,7 @@ Create table kalshi(
 
 
 
--- Loading in data from CSV's
+-- Load the three CSV files
 
 LOAD DATA LOCAL INFILE 'data/Chicago_rain.csv'
 INTO TABLE rain
@@ -53,7 +53,7 @@ result, @ignore, @ignore, @ignore, @ignore)
 SET yes_price = NULLIF(@yes,''),
 no_price = NULLIF(@no,'');
 
--- Finding outliers for amount of precipitation and fare in 2024
+-- Find the five highest daily precipitation totals and fare totals in 2024
 select precipitation, date
 from rain
 Where date between "2024-01-01" and "2024-12-31"
@@ -66,7 +66,7 @@ Where date between "2024-01-01" and "2024-12-31"
 Order by fare DESC
 Limit 5;
 
--- Finding taxi averages in 2024
+-- Summarize taxi activity and fare revenue in 2024
 select sum(trips) as total_trips, 
 round(sum(fare),2) as total_fare, 
 avg(trips) as avg_daily_taxi_rides, 
@@ -76,12 +76,12 @@ From taxi
 Where date between "2024-01-01" and "2024-12-31";
 
 
--- Finding rain averages in 2024 
+-- Calculate average daily precipitation in 2024
 select avg(precipitation) as avg_precipitation
 from rain
 Where date between "2024-01-01" and "2024-12-31";
 
--- Joining tables and creating a case for rain to find average fare on rainy dayes
+-- Compare average daily fare revenue on dry and wet days
 Select Case
 When precipitation = 0.00 Then 'Sunny day'
 Else 'Rainy day'
@@ -91,7 +91,7 @@ on r.date = t.date
 Where r.date between "2024-01-01" and "2024-12-31"
 GROUP BY rain_categorization;
 
--- Figuring how rain impacts all categories 
+-- Compare taxi activity and fares across precipitation ranges
 Select Case
 When precipitation = 0.00 Then 'Dry day'
 When precipitation between 0.01 and 0.10 then 'Light rain'
@@ -114,7 +114,7 @@ Where r.date between "2024-01-01" and "2024-12-31"
 GROUP BY rain_categorization;
 
 
--- Figuring how month impacts totals 
+-- Summarize taxi activity and fares by month
 select monthname(r.date) as month, 
 count(r.date) as number_of_days, 
 sum(t.fare) as total_fare, 
@@ -131,7 +131,7 @@ on r.date = t.date
 Where r.date between "2024-01-01" and "2024-12-31"
 GROUP BY month;
 
--- Figuring how month and rain together impacts revenue per cab over 2 years
+-- Compare wet and dry days within each calendar month across 2024 and 2025
 
 Select Case
 When precipitation = 0.00 Then 'Dry day'
@@ -152,7 +152,7 @@ on r.date = t.date
 Where r.date between "2024-01-01" and "2025-12-31"
 GROUP BY month, rain_categorization;
 
--- Identifying months with above average precipitation
+-- Identify months with above-average precipitation in 2024 and 2025
 With monthly_rain as (
 Select year(date) as year,
 monthname(date) as month,
@@ -170,9 +170,9 @@ Select avg(total_precipitation)
 from monthly_rain
 )
 ORDER BY avg_monthly_precipitation DESC;
---July, August, and June are the 3 rainiest months 
+-- July, August and June had the highest average monthly precipitation totals
 
--- Looking at how type of day and rain impacts revenue per cab over 2 years
+-- Compare revenue per active cab by weekday and precipitation in 2024 and 2025
 Select Case
 When precipitation = 0.00 Then 'Dry day'
 When precipitation > 0.00 Then 'Rainy day' 
@@ -191,9 +191,9 @@ from rain r join taxi t
 on r.date = t.date
 Where r.date between "2024-01-01" and "2025-12-31"
 GROUP BY day, rain_categorization;
--- Looks like on wet Fridays there is the biggest drop in revenue
+-- Fridays showed the largest percentage decline in revenue per active cab on wet days
 
--- Comparing wet and dry revenue per active cab by weekday
+-- Compare wet and dry revenue per active cab side by side for each weekday
 With weekday_analysis as (
 Select dayname(r.date) as day,
 sum(Case When r.precipitation = 0.00 Then t.fare End) /
@@ -217,7 +217,7 @@ from weekday_analysis
 ORDER BY FIELD(day,'Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday');
 
 
--- Investigating precipitation on the worst 10% of revenue days by weekday
+-- Rank revenue per active cab within each weekday and examine the bottom decile
 With revenue_ranking as (
 Select r.date,
 dayname(r.date) as day,
@@ -240,10 +240,9 @@ from revenue_ranking
 GROUP BY day
 ORDER BY FIELD(day,'Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday');
 
--- Precipitation occurred on 36.54% of Fridays but 54.55% of the lowest revenue Fridays
--- Friday stands out consistently through different queries of seeing bigges drop in revenue with rain
+-- Precipitation occurred on 38 of 104 Fridays and 6 of the 11 lowest-revenue Fridays
 
--- Seeing if the decline in revenue on wet Fridays persists in 2026 to check 2026 Kalshi data for a potential hedge
+-- Check whether the Friday revenue gap persisted from January through November 2026
 Select Case
 When precipitation = 0.00 Then 'Dry day'
 When precipitation > 0.00 Then 'Rainy day'
@@ -259,9 +258,9 @@ Where r.date between "2026-01-01" and "2026-11-30"
 and dayname(r.date) = 'Friday'
 and t.cabs > 0
 GROUP BY rain_categorization;
--- seems too
+-- Revenue per active cab averaged $198.08 on dry Fridays and $191.45 on wet Fridays
 
--- Testing different numbers of YES contracts to hedge Friday revenue assuming you buy a friday contract in the beginning of every week
+-- Test fixed YES contract sizes using the last recorded trade before each eligible Friday
 With friday_hedge as (
 Select r.date,
 t.fare/t.cabs as revenue_per_cab,
@@ -306,9 +305,9 @@ from friday_hedge
 cross join contract_sizes
 GROUP BY contracts
 ORDER BY contracts;
---PNL drops with adding in these contracts although there seems to be a drop in variance when purchasing contracts - maybe if only buying during rainy months that'll be different
+-- Ten contracts reduced variance by 3.10% and lost $35.40 across 19 Fridays before fees
 
--- Testing a seasonal hedge by purchasing YES contracts only during the three months with the highest historical precipitation
+-- Buy YES contracts only in June, July and August and keep all eligible Fridays in the comparison
 With friday_hedge as (
 Select r.date,
 t.fare/t.cabs as revenue_per_cab,

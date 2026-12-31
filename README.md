@@ -26,10 +26,10 @@ June, July and August had the highest average monthly precipitation in 2024 and 
 |---|---:|---:|---:|---:|---:|---:|
 | No hedge | 0 | $200.29 | $18.68 | $155.23 | $0.00 | 0.00% |
 | 10 YES contracts every eligible Friday | 19 | $198.42 | $18.39 | $155.33 | -$35.40 | 3.10% |
-| 10 YES contracts on June, July Fridays | 6 | $199.32 | $18.82 | $155.23 | -$18.30 | -1.51% |
+| 10 YES contracts on Fridays in June, July and August | 6 | $199.32 | $18.82 | $155.23 | -$18.30 | -1.51% |
 
 
-Overall the hedge on all days did reduce variance but it also dropped PNL. In the future, I want to find the optimal hedge using a python function. 
+Buying 10 YES contracts every eligible Friday reduced variance by 3.10%, but the hedge lost $35.40 and improved the worst Friday by only $0.10. Limiting purchases to summer cut the loss to $18.30 while increasing variance by 1.51% relative to the unhedged baseline. Neither strategy provided much protection on the lowest-earning day. Next, I plan to use Python to estimate the minimum-variance hedge ratio and test whether the pre-Friday contract price helps identify when to hedge.
 
 ## How the hedge works
 
