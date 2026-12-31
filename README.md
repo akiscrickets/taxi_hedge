@@ -29,6 +29,8 @@ June, July and August had the highest average monthly precipitation in 2024 and 
 | 10 YES contracts on June, July Fridays | 6 | $199.32 | $18.82 | $155.23 | -$18.30 | -1.51% |
 
 
+Overall the hedge on all days did reduce variance but it also dropped PNL. In the future, I want to find the optimal hedge using a python function. 
+
 ## How the hedge works
 
 1. For each eligible Friday, calculate citywide fares divided by active cabs. Each Friday has equal weight in the backtest. This measures average gross fare revenue across active cabs. Individual drivers' hours, tips and expenses are outside the analysis.
