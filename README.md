@@ -54,5 +54,3 @@ Ten contracts produced the largest variance reduction among the sizes tested on 
 | [Chicago_Kalshi_Rain_Daily.csv](data/Chicago_Kalshi_Rain_Daily.csv) | 163 Chicago rain markets with trade timestamps, prices and settlement results |
 
 The analysis ends November 30, 2026. The taxi CSV includes a partial December 1 record with no matching weather observation. The foreign key excludes that row during import.
-
- the new dates, compare the hedge against the same unhedged Fridays after trading costs and measure how much it improves revenue on the lowest-earning days.
