@@ -81,3 +81,33 @@ Where r.date between "2024-01-01" and "2024-12-31"
 GROUP BY rain_categorization;
 
 
+-- Figuring how month impacts totals 
+select monthname(r.date) as month, count(r.date) as number_of_days, sum(t.fare) as total_fare, round(avg(t.fare),2) as avg_daily_revenue, round(STDDEV_SAMP(t.fare),2) as sd_daily_revenue, max(t.fare) as max_fare, min(t.fare) as min_fare, round(avg(t.trips),0) as avg_daily_taxi_rides, round(avg(t.cabs),0) as avg_daily_taxi_cabs, round(sum(t.fare)/sum(t.cabs),2) as avg_fare_per_cab, round(sum(t.fare)/sum(t.trips),2) as avg_fare_per_trip
+from rain r join taxi t
+on r.date = t.date
+Where r.date between "2024-01-01" and "2024-12-31"
+GROUP BY month;
+
+-- Figuring how month and rain together impacts revenue per cab over 2 years
+
+Select Case
+When precipitation = 0.00 Then 'Dry day'
+When precipitation > 0.00 Then 'Rainy day' 
+End as rain_categorization, monthname(r.date) as month, count(r.date) as number_of_days, sum(t.fare) as total_fare, round(avg(t.fare),2) as avg_daily_revenue, ROUND(STDDEV_SAMP(t.fare / t.cabs), 2) AS sd_revenue_per_cab, max(t.fare) as max_fare, min(t.fare) as min_fare, round(avg(t.trips),0) as avg_daily_taxi_rides, round(avg(t.cabs),0) as avg_daily_taxi_cabs, round(sum(t.fare)/sum(t.cabs),2) as avg_fare_per_cab, round(sum(t.fare)/sum(t.trips),2) as avg_fare_per_trip
+from rain r join taxi t
+on r.date = t.date
+Where r.date between "2024-01-01" and "2025-12-31"
+GROUP BY month, rain_categorization;
+
+
+-- Looking at how type of day and rain impacts revenue per cab over 2 years
+Select Case
+When precipitation = 0.00 Then 'Dry day'
+When precipitation > 0.00 Then 'Rainy day' 
+End as rain_categorization, dayname(r.date) as day, count(r.date) as number_of_days, sum(t.fare) as total_fare, round(avg(t.fare),2) as avg_daily_revenue, round(STDDEV_SAMP(t.fare / t.cabs),2) as sd_avg_cab_revenue, max(t.fare) as max_fare, min(t.fare) as min_fare, round(avg(t.trips),0) as avg_daily_taxi_rides, round(avg(t.cabs),0) as avg_daily_taxi_cabs, round(sum(t.fare)/sum(t.cabs),2) as revenue_per_cab_day, round(sum(t.fare)/sum(t.trips),2) as avg_fare_per_trip
+from rain r join taxi t
+on r.date = t.date
+Where r.date between "2024-01-01" and "2025-12-31"
+GROUP BY day, rain_categorization;
+-- Looks like on wet Fridays there is the biggest drop in revenue
+
