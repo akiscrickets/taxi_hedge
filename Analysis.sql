@@ -17,7 +17,17 @@ Create table taxi(
     fare DECIMAL(12,2) Not Null check (fare >= 0)
 );
 
--- Loading in data from CSV
+Create table kalshi(
+    `date` date PRIMARY key,
+    yes_price DECIMAL(5,4) check (yes_price between 0 and 1),
+    no_price DECIMAL(5,4) check (no_price between 0 and 1),
+    result varchar(3) Not Null check (result in ('yes','no'))
+);
+
+
+
+
+-- Loading in data from CSV's
 
 LOAD DATA LOCAL INFILE 'data/Chicago_rain.csv'
 INTO TABLE rain
@@ -32,6 +42,16 @@ enclosed by '"'
 ignore 1 lines
 (@rawdate, trips, cabs, fare, @ignore)
 SET `date` = LEFT(@rawdate, 10);
+
+LOAD DATA LOCAL INFILE 'data/Chicago_Kalshi_Rain_Daily.csv'
+Into TABLE kalshi
+fields terminated by ","
+enclosed by '"'
+ignore 1 lines
+(`date`, @ignore, @ignore, @yes, @no, @ignore, @ignore,
+result, @ignore, @ignore, @ignore, @ignore)
+SET yes_price = NULLIF(@yes,''),
+no_price = NULLIF(@no,'');
 
 -- Finding outliers for amount of precipitation and fare in 2024
 select precipitation, date
@@ -132,6 +152,25 @@ on r.date = t.date
 Where r.date between "2024-01-01" and "2025-12-31"
 GROUP BY month, rain_categorization;
 
+-- Identifying months with above average precipitation
+With monthly_rain as (
+Select year(date) as year,
+monthname(date) as month,
+sum(precipitation) as total_precipitation
+from rain
+Where date between "2024-01-01" and "2025-12-31"
+GROUP BY year, month
+)
+Select month,
+round(avg(total_precipitation),2) as avg_monthly_precipitation
+from monthly_rain
+GROUP BY month
+Having avg(total_precipitation) > (
+Select avg(total_precipitation)
+from monthly_rain
+)
+ORDER BY avg_monthly_precipitation DESC;
+--July, August, and June are the 3 rainiest months 
 
 -- Looking at how type of day and rain impacts revenue per cab over 2 years
 Select Case
@@ -203,3 +242,118 @@ ORDER BY FIELD(day,'Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'
 
 -- Precipitation occurred on 36.54% of Fridays but 54.55% of the lowest revenue Fridays
 -- Friday stands out consistently through different queries of seeing bigges drop in revenue with rain
+
+-- Seeing if the decline in revenue on wet Fridays persists in 2026 to check 2026 Kalshi data for a potential hedge
+Select Case
+When precipitation = 0.00 Then 'Dry day'
+When precipitation > 0.00 Then 'Rainy day'
+End as rain_categorization,
+count(r.date) as number_of_days,
+round(sum(t.fare)/sum(t.cabs),2) as revenue_per_cab_day,
+round(STDDEV_SAMP(t.fare/t.cabs),2) as sd_revenue_per_cab,
+round(avg(t.trips),0) as avg_daily_taxi_rides,
+round(avg(t.cabs),0) as avg_daily_taxi_cabs
+from rain r join taxi t
+on r.date = t.date
+Where r.date between "2026-01-01" and "2026-11-30"
+and dayname(r.date) = 'Friday'
+and t.cabs > 0
+GROUP BY rain_categorization;
+-- seems too
+
+-- Testing different numbers of YES contracts to hedge Friday revenue assuming you buy a friday contract in the beginning of every week
+With friday_hedge as (
+Select r.date,
+t.fare/t.cabs as revenue_per_cab,
+k.yes_price,
+k.result,
+Case
+When k.result = 'yes' Then 1 - k.yes_price
+When k.result = 'no' Then 0 - k.yes_price
+End as profit_per_contract
+from rain r join taxi t
+on r.date = t.date
+join kalshi k
+on r.date = k.date
+Where dayname(r.date) = 'Friday'
+and r.date between "2026-01-01" and "2026-11-30"
+and k.yes_price is not null
+and t.cabs > 0
+),
+contract_sizes as (
+Select 0 as contracts
+Union all Select 1
+Union all Select 5
+Union all Select 10
+Union all Select 15
+Union all Select 20
+Union all Select 25
+Union all Select 30
+Union all Select 40
+Union all Select 50
+)
+Select contracts,
+count(*) as number_of_fridays,
+round(avg(yes_price*contracts),2) as avg_contract_cost,
+round(avg(revenue_per_cab + profit_per_contract*contracts),2) as avg_hedged_revenue,
+round(STDDEV_SAMP(revenue_per_cab + profit_per_contract*contracts),2) as hedged_sd,
+round(min(revenue_per_cab + profit_per_contract*contracts),2) as min_hedged_revenue,
+round(max(revenue_per_cab + profit_per_contract*contracts),2) as max_hedged_revenue,
+round(sum(profit_per_contract*contracts),2) as total_hedge_profit,
+round((1 - VAR_SAMP(revenue_per_cab + profit_per_contract*contracts) /
+VAR_SAMP(revenue_per_cab))*100,2) as variance_reduction
+from friday_hedge
+cross join contract_sizes
+GROUP BY contracts
+ORDER BY contracts;
+--PNL drops with adding in these contracts although there seems to be a drop in variance when purchasing contracts - maybe if only buying during rainy months that'll be different
+
+-- Testing a seasonal hedge by purchasing YES contracts only during the three months with the highest historical precipitation
+With friday_hedge as (
+Select r.date,
+t.fare/t.cabs as revenue_per_cab,
+Case
+When month(r.date) in (6,7,8) Then k.yes_price
+Else 0
+End as contract_cost,
+Case
+When month(r.date) not in (6,7,8) Then 0
+When k.result = 'yes' Then 1 - k.yes_price
+When k.result = 'no' Then 0 - k.yes_price
+End as profit_per_contract
+from rain r join taxi t
+on r.date = t.date
+join kalshi k
+on r.date = k.date
+Where dayname(r.date) = 'Friday'
+and r.date between "2026-01-01" and "2026-11-30"
+and k.yes_price is not null
+and t.cabs > 0
+),
+contract_sizes as (
+Select 0 as contracts
+Union all Select 1
+Union all Select 5
+Union all Select 10
+Union all Select 15
+Union all Select 20
+Union all Select 25
+Union all Select 30
+Union all Select 40
+Union all Select 50
+)
+Select contracts,
+count(*) as number_of_fridays,
+sum(Case When month(date) in (6,7,8) and contracts > 0 Then 1 Else 0 End) as hedged_fridays,
+round(avg(contract_cost*contracts),2) as avg_contract_cost,
+round(avg(revenue_per_cab + profit_per_contract*contracts),2) as avg_hedged_revenue,
+round(STDDEV_SAMP(revenue_per_cab + profit_per_contract*contracts),2) as hedged_sd,
+round(min(revenue_per_cab + profit_per_contract*contracts),2) as min_hedged_revenue,
+round(max(revenue_per_cab + profit_per_contract*contracts),2) as max_hedged_revenue,
+round(sum(profit_per_contract*contracts),2) as total_hedge_profit,
+round((1 - VAR_SAMP(revenue_per_cab + profit_per_contract*contracts) /
+VAR_SAMP(revenue_per_cab))*100,2) as variance_reduction
+from friday_hedge
+cross join contract_sizes
+GROUP BY contracts
+ORDER BY contracts;
